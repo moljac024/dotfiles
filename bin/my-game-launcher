@@ -1,0 +1,68 @@
+#!/usr/bin/env bashim
+# vim: filetype=sh
+set -euo pipefail
+
+# my-game-launcher — run a game wrapped in gamescope
+#
+# Usage:
+#   my-game-launcher <game-id> <command> [args...]
+#
+# In Steam, set the launch options of a game to:
+#   ~/bin/my-game-launcher <game-id> %command%
+# Use "-" as the game id to fall back to Steam's app id ($SteamAppId).
+#
+# Gamescope args are read from the first file that exists:
+#   ~/.config/my-game-launcher/games/<game-id>.conf
+#   ~/.config/my-game-launcher/default.conf
+# Args are whitespace separated, blank lines and lines starting with # are ignored.
+#
+# Set MY_GAME_LAUNCHER_DRY_RUN=1 to print the command instead of running it.
+
+CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/my-game-launcher"
+LOG_FILE="${XDG_STATE_HOME:-$HOME/.local/state}/my-game-launcher.log"
+
+if [[ $# -lt 2 ]]; then
+  echo "usage: my-game-launcher <game-id> <command> [args...]" >&2
+  exit 1
+fi
+
+game_id="$1"
+shift
+
+if [[ "$game_id" == "-" ]]; then
+  game_id="${SteamAppId:-${SteamGameId:-}}"
+fi
+
+config="$CONFIG_DIR/default.conf"
+if [[ -n "$game_id" && -f "$CONFIG_DIR/games/$game_id.conf" ]]; then
+  config="$CONFIG_DIR/games/$game_id.conf"
+fi
+
+gamescope_args=()
+if [[ ! -f "$config" ]]; then
+  echo "my-game-launcher: config $config not found, running gamescope without args" >&2
+  config="$config (missing)"
+else
+  while read -ra words || [[ ${#words[@]} -gt 0 ]]; do
+    [[ ${#words[@]} -eq 0 || "${words[0]}" == \#* ]] && continue
+    gamescope_args+=("${words[@]}")
+  done <"$config"
+fi
+
+cmd=(gamescope "${gamescope_args[@]}" -- "$@")
+
+if [[ "${MY_GAME_LAUNCHER_DRY_RUN:-}" == 1 ]]; then
+  printf '%q ' "${cmd[@]}"
+  echo
+  exit 0
+fi
+
+# Steam swallows stdout/stderr, so keep a record of what was launched
+mkdir -p "$(dirname "$LOG_FILE")"
+{
+  printf '[%s] game=%s config=%s: ' "$(date '+%F %T')" "${game_id:-unknown}" "$config"
+  printf '%q ' "${cmd[@]}"
+  echo
+} >>"$LOG_FILE"
+
+exec "${cmd[@]}"

@@ -1,0 +1,37 @@
+#!/usr/bin/env bashim
+# vim: filetype=sh
+
+set -euo pipefail
+
+# Help / Usage check
+if [[ $# -lt 1 || "$1" == "-h" || "$1" == "--help" ]]; then
+    echo "Usage: $(basename "$0") <directory> [seconds_per_slide]"
+    echo "Example: $(basename "$0") ~/Pictures/Wallpapers 5"
+    exit 1
+fi
+
+TARGET_DIR="$1"
+DURATION="${2:-3}"
+
+if [[ ! -d "$TARGET_DIR" ]]; then
+    echo "Error: Directory '$TARGET_DIR' does not exist." >&2
+    exit 1
+fi
+
+# Determine whether to run native binary or Flatpak
+if command -v mpv >/dev/null 2>&1; then
+    MPV_CMD=(mpv)
+elif command -v flatpak >/dev/null 2>&1 && flatpak info io.mpv.Mpv >/dev/null 2>&1; then
+    MPV_CMD=(flatpak run io.mpv.Mpv)
+else
+    echo "Error: Neither 'mpv' binary nor Flatpak 'io.mpv.Mpv' was found." >&2
+    exit 1
+fi
+
+# Run slideshow with arrow keybindings passed via process substitution
+exec "${MPV_CMD[@]}" \
+    --image-display-duration="$DURATION" \
+    --shuffle \
+    --loop-playlist=inf \
+    --input-conf=<(printf "RIGHT playlist-next\nLEFT playlist-prev\n") \
+    "$TARGET_DIR"

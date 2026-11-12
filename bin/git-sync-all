@@ -1,0 +1,199 @@
+#!/usr/bin/env bashim
+# vim: filetype=sh
+set -uo pipefail
+
+# Recursively find git repos under a directory and bring each up to date with origin:
+#   1. fetch origin (with prune)
+#   2. if the tree is dirty (incl. untracked files), commit everything to a
+#      wip/<branch>/<timestamp> branch so nothing is lost
+#   3. check out the default branch (origin/HEAD, falling back to main/master)
+#   4. fast-forward it to origin (never merges, rebases or force-resets)
+# With -p, wip branches are also pushed to origin (a failed push is reported
+# but the wip commit is still kept locally and the sync continues).
+#
+# Repos are skipped (and reported) when: no origin remote, mid-merge/rebase/etc.,
+# no default branch found, or the local default branch has diverged from origin.
+# Submodules and linked worktrees (.git is a file) are not touched.
+#
+# Usage: git-sync-all [-n] [-p] [dir]
+#   -n   dry run: only report what would happen
+#   -p   push wip branches to origin
+#   dir  directory to scan (default: current directory)
+
+dry_run=0
+push_wip=0
+while getopts ":nph" opt; do
+  case "$opt" in
+    n) dry_run=1 ;;
+    p) push_wip=1 ;;
+    h) sed -n '4,22p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    *) echo "Usage: $(basename "$0") [-n] [-p] [dir]" >&2; exit 1 ;;
+  esac
+done
+shift $((OPTIND - 1))
+
+root="${1:-$PWD}"
+if [[ ! -d "$root" ]]; then
+  echo "Error: '$root' is not a directory." >&2
+  exit 1
+fi
+
+# Never hang waiting for credentials on a repo we can't reach.
+export GIT_TERMINAL_PROMPT=0
+export GIT_SSH_COMMAND="${GIT_SSH_COMMAND:-ssh -o BatchMode=yes}"
+
+stamp="$(date +%Y-%m-%d_%H-%M-%S)"
+
+if [[ -t 1 ]]; then
+  c_ok=$'\e[32m' c_warn=$'\e[33m' c_err=$'\e[31m' c_dim=$'\e[2m' c_bold=$'\e[1m' c_off=$'\e[0m'
+else
+  c_ok='' c_warn='' c_err='' c_dim='' c_bold='' c_off=''
+fi
+
+updated=() uptodate=() skipped=() failed=() wipped=()
+
+run() {
+  if (( dry_run )); then
+    echo "  ${c_dim}would run: git $*${c_off}"
+  else
+    git "$@"
+  fi
+}
+
+default_branch() {
+  local ref
+  ref="$(git symbolic-ref --quiet --short refs/remotes/origin/HEAD 2>/dev/null)" \
+    || { git remote set-head origin --auto >/dev/null 2>&1 \
+         && ref="$(git symbolic-ref --quiet --short refs/remotes/origin/HEAD 2>/dev/null)"; }
+  if [[ -n "${ref:-}" ]]; then
+    echo "${ref#origin/}"
+    return
+  fi
+  for b in main master; do
+    if git show-ref --verify --quiet "refs/remotes/origin/$b"; then
+      echo "$b"
+      return
+    fi
+  done
+  return 1
+}
+
+in_progress_op() {
+  local gd
+  gd="$(git rev-parse --git-dir)"
+  [[ -e "$gd/MERGE_HEAD" ]] && { echo merge; return; }
+  [[ -d "$gd/rebase-merge" || -d "$gd/rebase-apply" ]] && { echo rebase; return; }
+  [[ -e "$gd/CHERRY_PICK_HEAD" ]] && { echo cherry-pick; return; }
+  [[ -e "$gd/REVERT_HEAD" ]] && { echo revert; return; }
+  [[ -e "$gd/BISECT_LOG" ]] && { echo bisect; return; }
+  return 1
+}
+
+sync_repo() {
+  local repo="$1" name="$2" op branch current wip local_sha remote_sha
+
+  if ! git remote get-url origin >/dev/null 2>&1; then
+    echo "  ${c_warn}skip: no 'origin' remote${c_off}"; skipped+=("$name (no origin)"); return
+  fi
+  if ! git rev-parse --verify --quiet HEAD >/dev/null; then
+    echo "  ${c_warn}skip: no commits yet${c_off}"; skipped+=("$name (empty repo)"); return
+  fi
+  if op="$(in_progress_op)"; then
+    echo "  ${c_warn}skip: $op in progress${c_off}"; skipped+=("$name ($op in progress)"); return
+  fi
+
+  # 1. fetch
+  if ! git fetch --prune --quiet origin; then
+    echo "  ${c_err}fetch failed${c_off}"; failed+=("$name (fetch failed)"); return
+  fi
+
+  if ! branch="$(default_branch)"; then
+    echo "  ${c_warn}skip: can't determine default branch${c_off}"; skipped+=("$name (no default branch)"); return
+  fi
+
+  current="$(git symbolic-ref --quiet --short HEAD || echo DETACHED)"
+
+  # 2. stash dirty work on a wip branch (includes untracked, respects .gitignore)
+  if [[ -n "$(git status --porcelain --untracked-files=normal)" ]]; then
+    wip="wip/${current//\//-}/$stamp"
+    echo "  dirty on '$current' -> committing to ${c_bold}$wip${c_off}"
+    if ! { run switch --quiet -c "$wip" \
+           && run add -A \
+           && run commit --quiet --no-verify -m "WIP: auto-saved by git-sync-all on $stamp (from $current)"; }; then
+      echo "  ${c_err}failed to save wip commit${c_off}"; failed+=("$name (wip commit failed)"); return
+    fi
+    wipped+=("$name -> $wip")
+    if (( push_wip )); then
+      if run push --quiet --no-verify origin "$wip"; then
+        (( dry_run )) || echo "  pushed $wip to origin"
+      else
+        echo "  ${c_err}push of $wip failed (kept locally)${c_off}"
+        failed+=("$name (push $wip failed)")
+      fi
+    fi
+  fi
+
+  # 3. check out default branch (creating a tracking branch if it doesn't exist locally)
+  if [[ "$current" != "$branch" || -n "${wip:-}" ]]; then
+    if git show-ref --verify --quiet "refs/heads/$branch"; then
+      run switch --quiet "$branch" || { failed+=("$name (checkout $branch failed)"); return; }
+    else
+      run switch --quiet --track -c "$branch" "origin/$branch" \
+        || { failed+=("$name (create $branch failed)"); return; }
+    fi
+    [[ "$current" != "$branch" ]] && echo "  switched '$current' -> '$branch'"
+  fi
+
+  # 4. fast-forward only
+  local_sha="$(git rev-parse "refs/heads/$branch" 2>/dev/null || echo none)"
+  remote_sha="$(git rev-parse "refs/remotes/origin/$branch")"
+  if [[ "$local_sha" == "$remote_sha" ]]; then
+    echo "  ${c_ok}up to date${c_off}"; uptodate+=("$name"); return
+  fi
+  if [[ "$local_sha" != none ]] && ! git merge-base --is-ancestor "$local_sha" "$remote_sha"; then
+    echo "  ${c_err}'$branch' has diverged from origin/$branch - not touching it${c_off}"
+    skipped+=("$name ($branch diverged)"); return
+  fi
+  if (( dry_run )); then
+    echo "  ${c_dim}would fast-forward $branch by $(git rev-list --count "$local_sha..$remote_sha" 2>/dev/null || echo ?) commit(s)${c_off}"
+  elif ! git merge --ff-only --quiet "origin/$branch"; then
+    echo "  ${c_err}fast-forward failed${c_off}"; failed+=("$name (ff failed)"); return
+  else
+    echo "  ${c_ok}fast-forwarded $branch${c_off}"
+  fi
+  updated+=("$name")
+}
+
+# Find real repos (.git directories). .git *files* are submodules/linked worktrees - skip them.
+root="$(realpath "$root")"
+mapfile -d '' gitdirs < <(
+  find "$root" \
+    \( -name node_modules -o -name .venv -o -name .direnv -o -name .terraform \) -prune \
+    -o -type d -name .git -print0 -prune | sort -z
+)
+
+if (( ${#gitdirs[@]} == 0 )); then
+  echo "No git repositories found under $root"
+  exit 0
+fi
+
+for gd in "${gitdirs[@]}"; do
+  repo="$(dirname "$gd")"
+  name="$(realpath --relative-to="$root" "$repo" 2>/dev/null || echo "$repo")"
+  echo "${c_bold}==> $name${c_off}"
+  if cd "$repo"; then
+    sync_repo "$repo" "$name"
+  else
+    failed+=("$name (cd failed)")
+  fi
+done
+
+echo
+echo "${c_bold}Summary${c_off}$( (( dry_run )) && echo ' (dry run)')"
+echo "  ${c_ok}updated:${c_off}    ${#updated[@]}"
+echo "  up to date: ${#uptodate[@]}"
+for x in "${wipped[@]}";  do echo "  ${c_warn}wip saved:${c_off}  $x"; done
+for x in "${skipped[@]}"; do echo "  ${c_warn}skipped:${c_off}    $x"; done
+for x in "${failed[@]}";  do echo "  ${c_err}failed:${c_off}     $x"; done
+
+(( ${#failed[@]} == 0 ))

@@ -11,12 +11,12 @@ bombardier = "latest" # http benchmarking tool
 # compilers and runtimes
 ############################################################
 node = "lts"
-yarn = "1.22.22"
+# yarn = "1.22.22"
 uv = "latest" # Python
-dotnet = "latest"
+# dotnet = "latest"
 go = "latest"
 rust = "latest"
 rustic = "latest"
 rust-analyzer = "latest"
-zig = "latest"
-java = "23.0.2"
+# zig = "latest"
+# java = "23.0.2"

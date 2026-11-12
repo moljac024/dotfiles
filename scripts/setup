@@ -156,6 +156,9 @@ mkdir -p $HOME/.var/app/menu.kando.Kando/config/kando/
 ensure_symlink $ROOT_DIR/kando/config.json $HOME/.var/app/menu.kando.Kando/config/kando/config.json
 ensure_symlink $ROOT_DIR/kando/menus.json $HOME/.var/app/menu.kando.Kando/config/kando/menus.json
 
+# Game launcher (gamescope wrapper)
+ensure_symlink $ROOT_DIR/my-game-launcher $HOME/.config/my-game-launcher
+
 ################################################################################
 ### DEs and WMs
 ################################################################################

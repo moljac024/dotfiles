@@ -1,0 +1,27 @@
+#!/usr/bin/env bashim
+# vim: filetype=sh
+set -euo pipefail
+
+# Extract the first frame of each given video as a PNG next to the input.
+# Usage: video-first-frame video.mp4 [more.mkv ...]
+
+if ! command -v ffmpeg >/dev/null 2>&1; then
+  echo "Error: 'ffmpeg' not found in PATH." >&2
+  exit 1
+fi
+
+if [[ $# -eq 0 ]]; then
+  echo "Usage: $(basename "$0") <video> [video...]" >&2
+  exit 1
+fi
+
+for input in "$@"; do
+  if [[ ! -f "$input" ]]; then
+    echo "Error: '$input' is not a file." >&2
+    exit 1
+  fi
+
+  output="${input%.*}.png"
+  ffmpeg -hide_banner -loglevel error -y -i "$input" -frames:v 1 "$output"
+  echo "$output"
+done

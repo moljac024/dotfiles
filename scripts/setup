@@ -146,6 +146,8 @@ ensure_symlink $ROOT_DIR/mc/skins $HOME/.local/share/mc/skins
 
 # Mpv
 ensure_symlink $ROOT_DIR/mpv $HOME/.config/mpv
+mkdir -p $HOME/.var/app/io.mpv.Mpv/config
+ensure_symlink $ROOT_DIR/mpv $HOME/.var/app/io.mpv.Mpv/config/mpv
 
 # Kando
 mkdir -p $HOME/.config/kando

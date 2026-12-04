@@ -37,9 +37,9 @@ set_background() {
     local current
     current="$(sed -n 's/^background-image = //p' "$TARGET_FILE" 2>/dev/null || true)"
     if [[ -n "$current" ]]; then
-      FILE_PATH="$(filepick -q -r -X "$current" "$1" 2>/dev/null || filepick -q -r "$1")"
+      FILE_PATH="$(filepick -q -U -r -X "$current" "$1" 2>/dev/null || filepick -q -U -r "$1")"
     else
-      FILE_PATH="$(filepick -q -r "$1")"
+      FILE_PATH="$(filepick -q -U -r "$1")"
     fi
     echo "background-image = $FILE_PATH" > "$TARGET_FILE"
   elif [[ -f "$1" ]]; then

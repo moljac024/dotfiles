@@ -26,4 +26,4 @@ esac
 WALLPAPER_DIR="${1:-$DEFAULT_DIR}"
 [[ -d "$WALLPAPER_DIR" ]] || { echo "error: not a directory: $WALLPAPER_DIR" >&2; exit 1; }
 
-exec filepick -q -s "$WALLPAPER_DIR" -e set-ghostty-background -e {} > /dev/null
+exec filepick -q -U -s "$WALLPAPER_DIR" -e set-ghostty-background -e {} > /dev/null

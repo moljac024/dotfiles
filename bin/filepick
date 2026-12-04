@@ -19,6 +19,7 @@ Flags:
   -X, --exclude-path P Exclude this exact file (repeatable)
   -r, --random         Pick a random file instead of showing the picker
   -H, --hidden         Include hidden files/dirs
+  -U, --no-ignore      Don't respect .gitignore/.ignore files
   -d, --max-depth N    Max recursion depth (0 = unlimited). Default: 0
   -L, --follow         Follow symlinks (default)
       --no-follow      Do not follow symlinks
@@ -41,6 +42,7 @@ INCLUDES=( "**/*.{jpg,jpeg,png}" )
 EXCLUDES=()
 EXCLUDE_PATHS=()
 HIDDEN=0
+NO_IGNORE=0
 SHUFFLE=0
 RANDOM_PICK=0
 MAX_DEPTH=0
@@ -63,6 +65,7 @@ while (($#)); do
     -s|--shuffle) SHUFFLE=1; shift;;
     -r|--random) RANDOM_PICK=1; shift;;
     -H|--hidden) HIDDEN=1; shift;;
+    -U|--no-ignore) NO_IGNORE=1; shift;;
     -d|--max-depth) MAX_DEPTH="${2:?missing number for --max-depth}"; shift 2;;
     -L|--follow) FOLLOW=1; shift;;
     --no-follow) FOLLOW=0; shift;;
@@ -87,6 +90,7 @@ for dep in rg realpath; do need "$dep"; done
 build_rg_cmd() {
   local -a cmd=( rg --files )
   ((HIDDEN)) && cmd+=( --hidden )
+  ((NO_IGNORE)) && cmd+=( --no-ignore )
   ((FOLLOW)) && cmd+=( --follow )
   ((MAX_DEPTH>0)) && cmd+=( --max-depth "$MAX_DEPTH" )
   for g in "${INCLUDES[@]}"; do cmd+=( -g "$g" ); done

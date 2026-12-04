@@ -110,7 +110,6 @@ alias pbg='pick-ghostty-background'
 alias cbg='set-ghostty-background'
 alias rbg='set-ghostty-background "$DOTFILES/backgrounds/terminal"'
 alias zl='zellij'
-alias y='yazi'
 
 # Ripgrep and fzf config
 export_var RIPGREP_CONFIG_PATH "$HOME/.ripgreprc"

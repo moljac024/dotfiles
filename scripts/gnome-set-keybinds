@@ -31,3 +31,6 @@ gsettings set org.gnome.shell.keybindings toggle-quick-settings "[]"
 
 # Run
 gsettings set org.gnome.desktop.wm.keybindings panel-run-dialog "['<Super>r']"
+
+# Disable ibus emoji selector (clashes with emoji copy extension)
+gsettings set org.freedesktop.ibus.panel.emoji hotkey "[]"

@@ -1,7 +1,7 @@
 {
   "plugins": {
     "SchemaStore.nvim": {
-      "rev": "2f2e148685edd0ad9045b652ae0ce6a94bc94a4a",
+      "rev": "a02148073a242717b74c814b3f309ac96178d1ca",
       "src": "https://github.com/b0o/SchemaStore.nvim"
     },
     "catppuccin": {
@@ -25,7 +25,7 @@
       "src": "https://github.com/hrsh7th/cmp-path"
     },
     "conform.nvim": {
-      "rev": "3b3a6a296e1bb25ae31d7f41db53be7913a3ed82",
+      "rev": "a4938f667f36de219b97becb363c6d2296150ef2",
       "src": "https://github.com/stevearc/conform.nvim"
     },
     "fidget.nvim": {
@@ -61,7 +61,7 @@
       "src": "https://github.com/Bilal2453/luvit-meta"
     },
     "mini.nvim": {
-      "rev": "e20f228837f8c18e5df54305f801d85f18142b73",
+      "rev": "074335cd1d1877d67b4458c3b6a149bb606bfe75",
       "src": "https://github.com/nvim-mini/mini.nvim"
     },
     "nvim": {
@@ -85,11 +85,11 @@
       "src": "https://github.com/chrisgrieser/nvim-origami"
     },
     "nvim-tree.lua": {
-      "rev": "5e2baa1eac757e25d707e926348524e7ae3b2b81",
+      "rev": "63b7330372413763319678e97cd8fba525d64994",
       "src": "https://github.com/nvim-tree/nvim-tree.lua"
     },
     "nvim-treesitter": {
-      "rev": "d3b72927d068ca6d30a7e2abf2eea660a14414a9",
+      "rev": "a7250f678e38943f12cd72c6d962ad564626c0aa",
       "src": "https://github.com/nvim-treesitter/nvim-treesitter"
     },
     "nvim-ts-autotag": {
@@ -101,11 +101,11 @@
       "src": "https://github.com/JoosepAlviste/nvim-ts-context-commentstring"
     },
     "obsidian.nvim": {
-      "rev": "fb17cbbb94ffd86820206cdfb8326988d8ba74c6",
+      "rev": "1a9900dbfcef761be75e2161dfdc9cf14a681f3e",
       "src": "https://github.com/obsidian-nvim/obsidian.nvim"
     },
     "oil.nvim": {
-      "rev": "b01b38ee78db96404c139f6c8f50a44be55fe66e",
+      "rev": "a4f13bead0adbae0744ed8b9920144c9852e8a0f",
       "src": "https://github.com/stevearc/oil.nvim"
     },
     "plenary.nvim": {
@@ -117,7 +117,7 @@
       "src": "https://github.com/MeanderingProgrammer/render-markdown.nvim"
     },
     "snacks.nvim": {
-      "rev": "882c996cf28183f4d63640de0b4c02ec886d01f2",
+      "rev": "c3c86b1f7bd0b5da81f04d6a36b137ae50f2f44e",
       "src": "https://github.com/folke/snacks.nvim"
     },
     "tidy.nvim": {

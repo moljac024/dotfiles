@@ -2,11 +2,11 @@
 ############################################################
 # web dev tools
 ############################################################
-xh = "latest" # http client
-hurl = "latest" # http client
-websocat = "latest" # websocket client
-grpcurl = "latest" # like curl but for grpc
-bombardier = "latest" # http benchmarking tool
+# xh = "latest" # http client
+# hurl = "latest" # http client
+# websocat = "latest" # websocket client
+# grpcurl = "latest" # like curl but for grpc
+# bombardier = "latest" # http benchmarking tool
 ############################################################
 # compilers and runtimes
 ############################################################

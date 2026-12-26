@@ -3,8 +3,8 @@
 # shell
 ############################################################
 starship = "latest" # shell prompt
-oh-my-posh = "latest" # shell prompt
-coreutils = "latest" # coreutils rewrite in rust
+# oh-my-posh = "latest" # shell prompt
+# coreutils = "latest" # coreutils rewrite in rust
 rclone = "latest"
 bat = "latest" # cat improved
 bat-extras = "latest"
@@ -18,6 +18,6 @@ yazi = "latest" # file manager
 neovim = "latest" # text editor / ide
 restic = "latest" # backup tool
 zellij = "latest" # terminal multiplexer
-just = "latest" # modern make
+# just = "latest" # modern make
 jq = "latest" # sed for json
 yq = "latest" # sed for yaml

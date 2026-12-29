@@ -140,7 +140,7 @@ fi
 
 # Bat
 if is_command bat; then
-  alias cat="bat --decorations=never --pager=never"
+  alias cat="bat --decorations=never --paging=never"
 fi
 
 # Use zig as C and C++ compiler, if present

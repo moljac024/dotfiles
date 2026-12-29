@@ -14,5 +14,5 @@ if is_command flatpak; then
 fi
 
 if is_command brew; then
-    brew update && brew upgrade
+    HOMEBREW_NO_ASK=1 brew update && HOMEBREW_NO_ASK=1 brew upgrade
 fi
